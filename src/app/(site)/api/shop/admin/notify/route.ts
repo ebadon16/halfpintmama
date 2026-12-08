@@ -31,6 +31,7 @@ interface Body {
   send?: boolean;
   only?: string[];
   limit?: number;
+  addresses?: boolean;
 }
 
 function row(o: Order, result: string) {
@@ -49,7 +50,8 @@ function row(o: Order, result: string) {
 
 // Orders by where the buyer came from, so an email or a post can be judged by
 // what it sold. "direct" is an order with no utm on the landing URL.
-function report(orders: Order[]) {
+// `addresses` adds the full ship-to block to each row, for writing parcel labels.
+function report(orders: Order[], addresses = false) {
   const by = new Map<string, { orders: number; copies: number; revenue: number }>();
   for (const o of orders) {
     const key = [o.attribution.utm_source ?? "direct", o.attribution.utm_campaign].filter(Boolean).join(" / ");
@@ -65,7 +67,7 @@ function report(orders: Order[]) {
     bySource: Object.fromEntries([...by.entries()].sort((a, b) => b[1].orders - a[1].orders)),
     rows: orders
       .sort((a, b) => (b.created?.getTime() ?? 0) - (a.created?.getTime() ?? 0))
-      .map((o) => ({ ...row(o, o.shippedAt ? "shipped" : o.phase), when: o.created?.toISOString().slice(0, 10) ?? null })),
+      .map((o) => ({ ...row(o, o.shippedAt ? "shipped" : o.phase), when: o.created?.toISOString().slice(0, 10) ?? null, ...(addresses ? { shipTo: o.shipping } : {}) })),
   };
 }
 
@@ -92,7 +94,7 @@ export async function POST(request: NextRequest) {
   if (kind !== "delay" && kind !== "shipped" && kind !== "review" && kind !== "report") {
     return NextResponse.json({ error: 'kind must be "delay", "shipped", "review" or "report"' }, { status: 400 });
   }
-  if (kind === "report") return NextResponse.json({ kind, ...report(await findBookOrders()) });
+  if (kind === "report") return NextResponse.json({ kind, ...report(await findBookOrders(), body.addresses === true) });
   const send = body.send === true;
   const only = Array.isArray(body.only) ? body.only.filter((s): s is string => typeof s === "string") : [];
   const limit = Math.min(Math.max(Number(body.limit) || 8, 1), 25);
