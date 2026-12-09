@@ -11,6 +11,7 @@ import { PRODUCTS, shopCopy, type ShopStatus } from "@/lib/shop/catalog";
 import { LABEL_SHEET } from "@/lib/shop/labels-pdf";
 import { getDisplayPrice, type DisplayPrice } from "@/lib/shop/prices";
 import { getShopStatus } from "@/lib/shop/status";
+import { getStock, type Stock } from "@/lib/shop/stock";
 import { getShipCountries, getShipEstimate } from "@/lib/shop/stripe";
 
 // Prices are read live from Stripe; re-render at most every five minutes so a
@@ -82,7 +83,7 @@ const whatsInside = [
 const BOOK_TITLE = "Rest & Rise: Make-Ahead, Freezer-Friendly Sourdough Meals for Postpartum Recovery";
 
 // Book + Offer structured data, only when there is a real offer to describe.
-function bookJsonLd(status: "preorder" | "launched", price: DisplayPrice) {
+function bookJsonLd(status: "preorder" | "launched", price: DisplayPrice, soldOut = false) {
   return {
     "@context": "https://schema.org",
     "@type": "Book",
@@ -101,7 +102,7 @@ function bookJsonLd(status: "preorder" | "launched", price: DisplayPrice) {
       url: `${SITE_URL}/shop`,
       price: (price.amount / 100).toFixed(2),
       priceCurrency: price.currency.toUpperCase(),
-      availability: status === "preorder" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
+      availability: soldOut ? "https://schema.org/SoldOut" : status === "preorder" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@type": "Organization", name: "Half Pint Mama", url: SITE_URL },
     },
@@ -135,14 +136,21 @@ export default async function ShopPage() {
   // bought, not merely which phase the env says we are in. Otherwise a page
   // showing the waitlist would still announce "Preorders Open" and publish an
   // Offer that search engines would surface with a price nobody can pay.
-  const { badge } = shopCopy(bookSellable ? status : "waitlist");
+  // A limited run of signed copies. A Stripe hiccup here hides the count rather
+  // than the offer; checkout checks again before it takes anyone's money.
+  const stock = bookSellable ? await getStock().catch((err) => {
+    console.error("Shop: could not read stock", err);
+    return null;
+  }) : null;
+  const soldOut = stock?.soldOut === true;
+  const { badge } = shopCopy(bookSellable ? status : "waitlist", soldOut);
 
   return (
     <div className="bg-cream">
       {bookSellable && bookPrice && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLdHtml(bookJsonLd(status, bookPrice)) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(bookJsonLd(status, bookPrice, soldOut)) }}
         />
       )}
       <div className="max-w-6xl mx-auto px-4 py-12">
@@ -178,8 +186,10 @@ export default async function ShopPage() {
               </p>
               {status === "waitlist" || !bookSellable ? (
                 <Waitlist />
+              ) : soldOut ? (
+                <SoldOut />
               ) : (
-                <BookOffer status={status} price={bookPrice} labelsLater={labelsLater} />
+                <BookOffer status={status} price={bookPrice} labelsLater={labelsLater} stock={stock} />
               )}
               {/* Page 140 of the book sends readers to this URL for the
                   printables. Without this they land on the hero and have to
@@ -410,7 +420,29 @@ function shippingLine(): string {
 }
 
 
-function BookOffer({ status, price, labelsLater }: { status: "preorder" | "launched"; price: DisplayPrice | null; labelsLater: string | null }) {
+// Every signed copy in the run has been bought. The buy button comes back by
+// itself if a refund frees one, or when SHOP_STOCK_TOTAL is raised.
+function SoldOut() {
+  return (
+    <div className="bg-white rounded-2xl shadow-lg p-6">
+      <p className="font-[family-name:var(--font-crimson)] text-2xl text-deep-sage font-semibold mb-1">
+        Signed copies are sold out
+      </p>
+      <p className="text-charcoal/80 text-sm mb-4">
+        Every signed copy in this batch has been claimed. Join the list to hear when more are ready:
+      </p>
+      <EmailSignup
+        source="shop-waitlist"
+        buttonText="Join Waitlist"
+        placeholder="Your email"
+        buttonClassName="bg-terracotta text-white hover:bg-terracotta/90"
+        inputClassName="!border-terracotta/30 focus:!border-terracotta focus:!ring-terracotta/30"
+      />
+    </div>
+  );
+}
+
+function BookOffer({ status, price, labelsLater, stock }: { status: "preorder" | "launched"; price: DisplayPrice | null; labelsLater: string | null; stock: Stock | null }) {
   const shipEstimate = getShipEstimate();
   const preorder = status === "preorder";
 
@@ -444,6 +476,11 @@ function BookOffer({ status, price, labelsLater }: { status: "preorder" | "launc
         </div>
       )}
 
+      {stock?.low && (
+        <p className="text-terracotta font-semibold text-sm mb-3" role="status">
+          Limited supply: only {stock.left} signed {stock.left === 1 ? "copy" : "copies"} left.
+        </p>
+      )}
       <BuyButton product="book" label={preorder ? "Preorder the Book" : "Buy the Book"} />
 
       <ul className="text-charcoal/80 text-xs mt-4 space-y-1.5">

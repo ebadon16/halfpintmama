@@ -454,3 +454,10 @@ STILL TO DO: (1) Step 3 real-card purchase + refund by Erick/Keegan; (2) send Ma
   Drafts of all three were sent to Erick's inbox ("[DRAFT n of 3 ...]"). Rebuild HTML: `node scripts/shop/emails/make-campaigns.mjs --preview`.
 - Review ask: `{"kind":"review","send":true}` on the admin route ~2 weeks after the shipped notices.
 
+
+## Limited stock on /shop (added Dec 9 2026)
+- Vercel env: `SHOP_STOCK_TOTAL` (copies on hand), `SHOP_STOCK_SINCE` (YYYY-MM-DD, orders from this day count against the run), `SHOP_STOCK_LOW` (show "only N left" at or below this, default 15). Unset the total to turn it off.
+- Sold = paid, unrefunded book orders in Stripe since the start day. A refund puts a copy back. At zero the page shows a sold-out waitlist and checkout refuses.
+- Check the count any time: `{"kind":"report"}` on the admin route returns `stock`.
+- More copies arrive: raise `SHOP_STOCK_TOTAL` and push a commit (env changes need a deploy).
+- The count can trail a sale by about a minute (Stripe search), so the very last copy can oversell by one in a rush.

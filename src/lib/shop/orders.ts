@@ -84,7 +84,7 @@ export function orderEntitlements(order: Order): Entitlement[] {
 // A dispute counts too: on a chargeback Stripe pulls the funds back without
 // touching the refund fields, so without this a buyer could keep both the money
 // and a perpetual download link.
-function isRefunded(charge: Stripe.Charge | null): boolean {
+export function isRefunded(charge: Stripe.Charge | null): boolean {
   if (!charge) return false;
   if (charge.refunded || charge.disputed) return true;
   const captured = charge.amount_captured ?? charge.amount;

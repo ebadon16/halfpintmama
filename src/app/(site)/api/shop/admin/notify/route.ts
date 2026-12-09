@@ -20,6 +20,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { effectiveShipEstimate, findBookOrders, findReviewableBookOrders, findUnshippedBookOrders, markDelayNotified, markReviewAsked, markShipped, type Order } from "@/lib/shop/orders";
 import { sendDelayNotice, sendReviewRequest, sendShippedNotice } from "@/lib/shop/email";
 import { getShipEstimate } from "@/lib/shop/stripe";
+import { getStock } from "@/lib/shop/stock";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
   if (kind !== "delay" && kind !== "shipped" && kind !== "review" && kind !== "report") {
     return NextResponse.json({ error: 'kind must be "delay", "shipped", "review" or "report"' }, { status: 400 });
   }
-  if (kind === "report") return NextResponse.json({ kind, ...report(await findBookOrders(), body.addresses === true) });
+  if (kind === "report") return NextResponse.json({ kind, stock: await getStock().catch((err) => ({ error: err instanceof Error ? err.message : String(err) })), ...report(await findBookOrders(), body.addresses === true) });
   const send = body.send === true;
   const only = Array.isArray(body.only) ? body.only.filter((s): s is string => typeof s === "string") : [];
   const limit = Math.min(Math.max(Number(body.limit) || 8, 1), 25);

@@ -86,7 +86,8 @@ export function requiresShipping(productIds: readonly ProductId[]): boolean {
 // components can share the copy without pulling Stripe into the bundle.
 export type ShopStatus = "waitlist" | ShopPhase;
 
-export function shopCopy(status: ShopStatus): { badge: string; cta: string } {
+export function shopCopy(status: ShopStatus, soldOut = false): { badge: string; cta: string } {
+  if (soldOut && status !== "waitlist") return { badge: "Sold Out", cta: "Join the Waitlist" };
   switch (status) {
     case "preorder":
       return { badge: "Preorders Open", cta: "Preorder the Book" };

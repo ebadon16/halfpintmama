@@ -22,6 +22,7 @@ const { BOOK_RECIPES, RECIPES, recipeMeta } = await import(`${lib}/recipes.ts`);
 const { renderOrderConfirmation, renderShippedNotice, renderLabelsRecovery, renderOrderNotification, renderDelayNotice, renderReviewRequest } = await import(`${lib}/email.ts`);
 const { PDFDocument, PDFName } = await import("pdf-lib");
 
+const { getStockConfig, stockFrom } = await import(`${lib}/stock.ts`);
 let pass = 0;
 let fail = 0;
 const check = (name, cond) => {
@@ -186,6 +187,22 @@ const early = renderShippedNotice({ ...o, created: new Date("2026-10-01T00:00:00
 const later = renderShippedNotice({ ...o, created: new Date("2026-12-01T00:00:00Z") });
 check("shipped notice tells earlier buyers to re-download the labels", /Download it again before you print/.test(early.html) && /shop\/labels/.test(early.text));
 check("shipped notice leaves later buyers alone about the labels", !/Download it again/.test(later.html + later.text));
+{
+  const saved = { t: process.env.SHOP_STOCK_TOTAL, s: process.env.SHOP_STOCK_SINCE, l: process.env.SHOP_STOCK_LOW };
+  delete process.env.SHOP_STOCK_TOTAL; delete process.env.SHOP_STOCK_SINCE; delete process.env.SHOP_STOCK_LOW;
+  check("stock tracking is off until configured", getStockConfig() === null);
+  process.env.SHOP_STOCK_TOTAL = "50";
+  check("stock needs a start day as well as a total", getStockConfig() === null);
+  process.env.SHOP_STOCK_SINCE = "2026-11-26";
+  const cfg = getStockConfig();
+  check("stock config read, low threshold defaults to 15", cfg?.total === 50 && cfg.lowAt === 15 && cfg.since.toISOString() === "2026-11-26T00:00:00.000Z");
+  check("plenty left: no low flag", JSON.stringify(stockFrom(cfg, 10)) === JSON.stringify({ total: 50, sold: 10, left: 40, low: false, soldOut: false }));
+  check("low at the threshold", stockFrom(cfg, 35).low && stockFrom(cfg, 35).left === 15 && !stockFrom(cfg, 34).low);
+  check("sold out at zero, never negative", stockFrom(cfg, 50).soldOut && !stockFrom(cfg, 50).low && stockFrom(cfg, 53).left === 0 && stockFrom(cfg, 53).soldOut);
+  process.env.SHOP_STOCK_LOW = "5";
+  check("low threshold is configurable", getStockConfig().lowAt === 5);
+  for (const [k, v] of [["SHOP_STOCK_TOTAL", saved.t], ["SHOP_STOCK_SINCE", saved.s], ["SHOP_STOCK_LOW", saved.l]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+}
 const tracked = renderShippedNotice(o, "9349011043900014304197");
 check("shipped notice carries the tracking number and USPS link when given", tracked.html.includes("tLabels=9349011043900014304197") && tracked.text.includes("Tracking number: 9349011043900014304197") && !renderShippedNotice(o).html.includes("Tracking"));
 check("shipping notice lists only the parcel, not the free labels", !renderShippedNotice(o).html.includes("free with preorder"));

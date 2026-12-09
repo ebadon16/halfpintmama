@@ -6,6 +6,7 @@ import { PRODUCTS, getShopPhase, isPurchasable, requiresShipping, type ProductId
 import { META_PHASE, META_PRODUCTS, META_SHIP_ESTIMATE } from "@/lib/shop/orders";
 import { sanitizeAttribution } from "@/lib/attribution";
 import { getLabelsBonusPriceId } from "@/lib/shop/prices";
+import { getStock } from "@/lib/shop/stock";
 import {
   collectsTax,
   getMaxBooksPerOrder,
@@ -54,8 +55,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "That item is not available yet." }, { status: 400 });
     }
 
+    // A limited run: refuse once the last copy is sold, and never let one order
+    // take more copies than are left. If Stripe cannot be read the sale goes
+    // ahead; a missed count is cheaper than a shop that will not sell.
+    const stock = product === "book" ? await getStock().catch((err) => {
+      console.error("Shop checkout: could not read stock, selling anyway", err);
+      return null;
+    }) : null;
+    if (stock?.soldOut) {
+      return NextResponse.json({ error: "Signed copies are sold out for now. Join the list on this page to hear when more are ready." }, { status: 409 });
+    }
+
     const shipEstimate = getShipEstimate();
-    const maxBooks = getMaxBooksPerOrder();
+    const maxBooks = stock ? Math.min(getMaxBooksPerOrder(), stock.left) : getMaxBooksPerOrder();
     // Stamped at purchase time. Fulfilment and every later access check read
     // these back, never the live env, so a phase flip mid-payment cannot change
     // what this buyer was promised.
