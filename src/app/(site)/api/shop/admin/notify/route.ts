@@ -32,6 +32,7 @@ interface Body {
   only?: string[];
   limit?: number;
   addresses?: boolean;
+  tracking?: Record<string, string>;
 }
 
 function row(o: Order, result: string) {
@@ -121,6 +122,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // `tracking` maps a checkout session id to its USPS tracking number. When given, the
+  // shipped notice carries the number and an order with no entry is held back.
+  let tracking: Map<string, string> | null = null;
+  if (body.tracking !== undefined) {
+    const entries = body.tracking && typeof body.tracking === "object" ? Object.entries(body.tracking) : [];
+    if (kind !== "shipped" || !entries.length || entries.some(([, v]) => typeof v !== "string" || !/^[A-Za-z0-9]{10,34}$/.test(v))) {
+      return NextResponse.json({ error: '"tracking" is for kind "shipped": an object of session id to tracking number' }, { status: 400 });
+    }
+    tracking = new Map(entries);
+  }
+
   const pool = kind === "review" ? await findReviewableBookOrders() : await findUnshippedBookOrders();
   const all = pool
     .filter((o) => !only.length || only.includes(o.sessionId))
@@ -133,8 +145,10 @@ export async function POST(request: NextRequest) {
   let sent = 0;
   let failed = 0;
   for (const o of due) {
-    if (!send) { rows.push(row(o, o.email ? "would send" : "NO EMAIL")); continue; }
-    if (rows.length >= limit) { rows.push(row(o, "left for next call")); continue; }
+    const track = tracking?.get(o.sessionId);
+    if (tracking && !track) { rows.push(row(o, "NO TRACKING, held")); continue; }
+    if (!send) { rows.push(row(o, o.email ? (track ? `would send, tracking ${track}` : "would send") : "NO EMAIL")); continue; }
+    if (sent + failed >= limit) { rows.push(row(o, "left for next call")); continue; }
     if (!o.email) { rows.push(row(o, "NO EMAIL, skipped")); continue; }
     try {
       if (kind === "delay") {
@@ -144,8 +158,8 @@ export async function POST(request: NextRequest) {
         await sendReviewRequest(o, o.email);
         await markReviewAsked(o);
       } else {
-        await sendShippedNotice(o, o.email);
-        await markShipped(o);
+        await sendShippedNotice(o, o.email, track);
+        await markShipped(o, new Date(), track);
       }
       sent++;
       rows.push(row(o, "sent"));

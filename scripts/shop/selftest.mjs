@@ -186,6 +186,8 @@ const early = renderShippedNotice({ ...o, created: new Date("2026-10-01T00:00:00
 const later = renderShippedNotice({ ...o, created: new Date("2026-12-01T00:00:00Z") });
 check("shipped notice tells earlier buyers to re-download the labels", /Download it again before you print/.test(early.html) && /shop\/labels/.test(early.text));
 check("shipped notice leaves later buyers alone about the labels", !/Download it again/.test(later.html + later.text));
+const tracked = renderShippedNotice(o, "9349011043900014304197");
+check("shipped notice carries the tracking number and USPS link when given", tracked.html.includes("tLabels=9349011043900014304197") && tracked.text.includes("Tracking number: 9349011043900014304197") && !renderShippedNotice(o).html.includes("Tracking"));
 check("shipping notice lists only the parcel, not the free labels", !renderShippedNotice(o).html.includes("free with preorder"));
 
 console.log("\n-- shop config gate --");

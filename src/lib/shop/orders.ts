@@ -266,8 +266,8 @@ export async function findLabelOrdersByEmail(email: string): Promise<Order[]> {
   return orders;
 }
 
-export async function markShipped(order: Order, when = new Date()): Promise<void> {
-  await writeMarker(order, { [META_SHIPPED_AT]: when.toISOString() });
+export async function markShipped(order: Order, when = new Date(), tracking?: string): Promise<void> {
+  await writeMarker(order, { [META_SHIPPED_AT]: when.toISOString(), ...(tracking ? { tracking_number: tracking } : {}) });
 }
 
 export async function markDelayNotified(order: Order, revisedEstimate: string, when = new Date()): Promise<void> {

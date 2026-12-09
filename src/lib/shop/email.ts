@@ -170,7 +170,9 @@ export function renderOrderConfirmation(order: Order, labelsUrl: string | null):
 // book order is in the mail. Keeps the promise the confirmation makes.
 const LABELS_FIXED_AT = new Date("2026-11-27T00:00:00Z");
 
-export function renderShippedNotice(order: Order): RenderedEmail {
+export function renderShippedNotice(order: Order, tracking?: string): RenderedEmail {
+  const trackUrl = tracking ? `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(tracking)}` : "";
+  const trackNote = "It ships USPS Media Mail, which usually takes about a week. Tracking can take a day to show its first scan.";
   // Only the physical goods are in the mail; the labels went by email already.
   const { bought: items, shipTo } = orderLines(order);
   const copies = order.quantity > 1 ? `your ${order.quantity} copies of <em>Rest &amp; Rise</em> are` : `your copy of <em>Rest &amp; Rise</em> is`;
@@ -186,6 +188,7 @@ export function renderShippedNotice(order: Order): RenderedEmail {
     "It is on its way!",
     p(`Good news: ${copies} in the mail, signed and packed by me this morning.`) +
       where +
+      (tracking ? p(`<strong>Tracking number:</strong> ${a(trackUrl, tracking)}. ${trackNote}`) : "") +
       p(`While you wait, the prep day planner and both stock-up lists are free to print: ${a(`${SITE_URL}/shop`, "halfpintmama.com/shop")}. Week 30 is setup week, so there is no rush.`) +
       (oldLabels ? p(`${labelsLine} The link is in your order confirmation email, or get a fresh one at ${a(`${SITE_URL}/shop/labels`, "halfpintmama.com/shop/labels")}.`) : "") +
       p("Thank you for being one of the first. I hope it earns a spot on your counter.") +
@@ -195,6 +198,7 @@ export function renderShippedNotice(order: Order): RenderedEmail {
   const text =
     `Hi friend,\n\nGood news: ${copiesText} in the mail, signed and packed by me this morning.\n\n` +
     `${items}\n` + (shipTo.length ? `Heading to ${shipTo.join(", ")}\n` : "") +
+    (tracking ? `\nTracking number: ${tracking}\n${trackUrl}\n${trackNote}\n` : "") +
     `\nWhile you wait, the prep day planner and both stock-up lists are free to print: ${SITE_URL}/shop\n\n` +
     (oldLabels ? `${labelsLine} The link is in your order confirmation email, or get a fresh one at ${SITE_URL}/shop/labels\n\n` : "") +
     `Thank you for being one of the first. I hope it earns a spot on your counter.\n\nQuestions about delivery? Just reply to this email.\n` +
@@ -344,8 +348,8 @@ export async function sendLabelsDelivery({ to, deliveryUrl }: { to: string; deli
   await send(to, renderLabelsRecovery(deliveryUrl));
 }
 
-export async function sendShippedNotice(order: Order, to: string): Promise<void> {
-  await send(to, renderShippedNotice(order));
+export async function sendShippedNotice(order: Order, to: string, tracking?: string): Promise<void> {
+  await send(to, renderShippedNotice(order, tracking));
 }
 
 export async function sendReviewRequest(order: Order, to: string): Promise<void> {
