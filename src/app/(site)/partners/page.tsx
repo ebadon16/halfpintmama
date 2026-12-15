@@ -35,7 +35,7 @@ export const metadata = {
 const WAYS = [
   {
     title: "Client gifts",
-    body: "Doulas, lactation consultants, midwives and birth centers: signed copies at a partner price for client gift baskets, when you order five or more.",
+    body: "Doulas, lactation consultants, midwives and birth centers: signed copies at a partner price for client gift baskets, when you order five or more. The book is on Amazon now; signed copies ship in late January.",
   },
   {
     title: "Your shop",
@@ -43,11 +43,11 @@ const WAYS = [
   },
   {
     title: "A referral link",
-    body: "Your own link to the shop page, so I can see every family you send my way and thank you properly.",
+    body: "Your own link to the shop page, so I can see every family you send my way.",
   },
   {
     title: "Creators and podcasts",
-    body: "Bakers, meal-prep and postpartum creators, and podcast hosts: ask me about a copy for honest content or a guest spot. I'm a pediatric ER nurse and mom of three, happy to talk fourth-trimester feeding.",
+    body: "Bakers, meal-prep and postpartum creators, and podcast hosts: ask me about a copy for honest content or a guest spot. I'm a pediatric ER nurse and mom of three, happy to talk about feeding yourself in the fourth trimester.",
   },
 ];
 
