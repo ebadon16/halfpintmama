@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import path from "node:path";
+import { AMAZON_REVIEW_URL } from "./src/lib/shop/amazon";
 
 // React and the dev bundler need eval() for source maps and error overlays in
 // development only. Production keeps the strict policy.
@@ -81,6 +82,14 @@ const nextConfig: NextConfig = {
           permanent: true,
         })),
       ),
+      {
+        // Short link for the review ask (insert card QR code, emails, socials).
+        // Temporary on purpose: a printed QR code must keep working if the
+        // book's Amazon listing ever changes, so only the destination moves.
+        source: "/review",
+        destination: AMAZON_REVIEW_URL,
+        permanent: false,
+      },
       {
         // The book prints only halfpintmama.com and halfpintmama.com/shop.
         // /checklist was never one of them; anyone who guesses it lands on the

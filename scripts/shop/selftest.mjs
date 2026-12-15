@@ -134,8 +134,11 @@ const attributed = orderFromSession(session({ metadata: { shop_phase: "preorder"
 check("attribution read back from the order", attributed.attribution.utm_source === "email" && attributed.attribution.utm_campaign === "launch-1");
 check("no attribution -> empty object", Object.keys(o.attribution).length === 0);
 const review = renderReviewRequest(o);
-check("review ask asks for a reply, never offers anything", /Reply to this email/.test(review.text) && !/discount|coupon|free|gift/i.test(review.text));
-check("review ask skips Amazon when no URL is configured", !/amazon/i.test(review.text));
+check("review ask asks for a reply, never offers anything", /reply to this email/i.test(review.text) && !/discount|coupon|free|gift/i.test(review.text));
+const { AMAZON_REVIEW_URL } = await import(`${lib}/amazon.ts`);
+check("review ask leads with the Amazon review link", review.text.includes(AMAZON_REVIEW_URL) && review.html.includes("asin=B0HSMS13P9") && review.text.indexOf(AMAZON_REVIEW_URL) < review.text.indexOf("reply to this email"));
+check("review ask never asks for a positive review", !/5[- ]star|five[- ]star|positive|if you loved/i.test(review.text + review.html));
+check("review ask has no em dashes", !/\u2014/.test(review.text + review.html));
 check("shipping address mapped", o.shipping?.city === "Austin" && o.shipping?.postalCode === "78701");
 check("not refunded", o.refunded === false && o.paid === true);
 check("fulfilment marker absent", o.fulfilledAt === null);

@@ -13,6 +13,7 @@ import { SITE_URL } from "@/lib/seo";
 import { T, SMALL_STYLE, emailButton, emailEyebrow, emailLink, emailMedia, emailP, emailPanel, emailShell } from "@/lib/email-theme";
 import { PRODUCTS } from "./catalog";
 import { formatMoney } from "./prices";
+import { AMAZON_REVIEW_URL } from "./amazon";
 import type { Order } from "./orders";
 
 const FROM = "Keegan at Half Pint Mama <orders@halfpintmama.com>";
@@ -248,27 +249,30 @@ export function renderDelayNotice(order: Order, revised: string): RenderedEmail 
   return { subject: `Your Rest & Rise preorder: shipping ${revised}`, html, text };
 }
 
-// Two weeks after the book is in the mail: one honest ask for a few words,
-// sent once per order (scripts via /api/shop/admin/notify, kind "review").
-// Never incentivised; Amazon's rules and ours both forbid it.
+// Two weeks after the book is in the mail: one honest ask, sent once per order
+// (scripts via /api/shop/admin/notify, kind "review"). Amazon first, because
+// that is where the next buyer reads reviews; a reply is the fallback and the
+// source of quotes for the shop page (only with the buyer's permission).
+// Never incentivised and never "only if you loved it": Amazon's rules and ours
+// both forbid it.
 export function renderReviewRequest(order: Order): RenderedEmail {
-  const amazon = process.env.SHOP_AMAZON_REVIEW_URL?.trim() || null;
   const copies = order.quantity > 1 ? "your copies" : "your copy";
   const html = shell(
     "Has it earned a spot on your counter?",
-    p(`It has been a couple of weeks since ${copies} of <em>Rest &amp; Rise</em> went in the mail, and I would love to know how it is landing in your kitchen. Which recipe did you make first? Did anything surprise you? Is there something you wish I had included?`) +
-      p("<strong>Reply to this email with a line or two.</strong> I read every reply myself, and with your permission a few of them will go on the shop page so the next mama deciding whether to buy hears from someone who actually cooked from it, not just from me.") +
-      (amazon
-        ? p(`If you bought a copy for a friend or found the book on Amazon, an honest review there helps more than anything I could write: ${a(escapeHtml(amazon), "leave a review on Amazon")}.`)
-        : "") +
+    p(`It has been a couple of weeks since ${copies} of <em>Rest &amp; Rise</em> went in the mail, and I would love to know how it is landing in your kitchen.`) +
+      p("If you have a minute, an honest review on Amazon helps more than anything I could write. It is where most mamas look before they buy, and even a sentence or two counts.") +
+      button(escapeHtml(AMAZON_REVIEW_URL), "Review it on Amazon") +
+      `<p style="${SMALL}">Amazon may ask you to sign in, and it only lets accounts with some recent Amazon spending post a review. If it won't let you, no problem, just reply instead.</p>` +
+      p("<strong>Or reply to this email with a line or two.</strong> Which recipe did you make first? Is there something you wish I had included? I read every reply myself, and with your permission a few will go on the shop page so the next mama hears from someone who actually cooked from it.") +
       p("Thank you for being one of the first. Truly.") +
       `<p style="${SMALL}">If the book has not arrived yet, reply and I will chase it down.</p>`,
     "Hi friend,"
   );
   const text =
-    `Hi friend,\n\nIt has been a couple of weeks since ${copies} of Rest & Rise went in the mail, and I would love to know how it is landing in your kitchen. Which recipe did you make first? Did anything surprise you? Is there something you wish I had included?\n\n` +
-    `Reply to this email with a line or two. I read every reply myself, and with your permission a few of them will go on the shop page so the next mama deciding whether to buy hears from someone who actually cooked from it, not just from me.\n\n` +
-    (amazon ? `If you bought a copy for a friend or found the book on Amazon, an honest review there helps more than anything I could write: ${amazon}\n\n` : "") +
+    `Hi friend,\n\nIt has been a couple of weeks since ${copies} of Rest & Rise went in the mail, and I would love to know how it is landing in your kitchen.\n\n` +
+    `If you have a minute, an honest review on Amazon helps more than anything I could write. It is where most mamas look before they buy, and even a sentence or two counts:\n${AMAZON_REVIEW_URL}\n\n` +
+    `Amazon may ask you to sign in, and it only lets accounts with some recent Amazon spending post a review. If it won't let you, no problem, just reply instead.\n\n` +
+    `Or reply to this email with a line or two. Which recipe did you make first? Is there something you wish I had included? I read every reply myself, and with your permission a few will go on the shop page so the next mama hears from someone who actually cooked from it.\n\n` +
     `Thank you for being one of the first. Truly.\n\nIf the book has not arrived yet, reply and I will chase it down.\n` +
     SIGN_OFF_TEXT;
   return { subject: "How is Rest & Rise treating you?", html, text };

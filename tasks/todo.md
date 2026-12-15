@@ -440,7 +440,7 @@ STILL TO DO: (1) Step 3 real-card purchase + refund by Erick/Keegan; (2) send Ma
   `utm_source=email`, `utm_campaign=waitlist-labels`, junk `utm_medium` dropped.
 - `/api/shop/admin/notify` grew `{"kind":"report"}` (every paid book order grouped by source, "direct" when
   no utm) and `{"kind":"review","send":true}` (review ask to shipped orders not yet asked, marker
-  `review_asked_at`; `SHOP_AMAZON_REVIEW_URL` optional, unset = reply-only ask). Launch emails must link
+  `review_asked_at`; Amazon review link is the constant in `src/lib/shop/amazon.ts`, the env var is gone). Launch emails must link
   `/shop?utm_source=email&utm_campaign=<name>` or the report cannot tell them apart.
 
 ## Nov 1 2026 (later), launch assets READY, nothing sent
@@ -461,3 +461,10 @@ STILL TO DO: (1) Step 3 real-card purchase + refund by Erick/Keegan; (2) send Ma
 - Check the count any time: `{"kind":"report"}` on the admin route returns `stock`.
 - More copies arrive: raise `SHOP_STOCK_TOTAL` and push a commit (env changes need a deploy).
 - The count can trail a sale by about a minute (Stripe search), so the very last copy can oversell by one in a rush.
+
+
+## Reviews (added Dec 15 2026)
+- Amazon is the one review destination: ASIN B0HSMS13P9, link in `src/lib/shop/amazon.ts`.
+- `halfpintmama.com/review` = temporary (307) redirect to the Amazon review form. Use it on the insert card QR code and in socials; if the listing changes, change the constant, never the printed path.
+- Review email (`{"kind":"review","send":true}`) leads with Amazon, reply is the fallback. Not sent to the 19 yet: needs Erick's go (around Dec 22, or early January).
+- On-site: hand-picked quotes from replies on /shop, only with the buyer's permission. No quotes section until real quotes exist. No review stars markup (Google ignores self-serving reviews). No Amazon link on /shop (keeps the signed-copy sale).
