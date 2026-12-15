@@ -467,4 +467,8 @@ STILL TO DO: (1) Step 3 real-card purchase + refund by Erick/Keegan; (2) send Ma
 - Amazon is the one review destination: ASIN B0HSMS13P9, link in `src/lib/shop/amazon.ts`.
 - `halfpintmama.com/review` = temporary (307) redirect to the Amazon review form. Use it on the insert card QR code and in socials; if the listing changes, change the constant, never the printed path.
 - Review email (`{"kind":"review","send":true}`) leads with Amazon, reply is the fallback. Not sent to the 19 yet: needs Erick's go (around Dec 22, or early January).
-- On-site: hand-picked quotes from replies on /shop, only with the buyer's permission. No quotes section until real quotes exist. No review stars markup (Google ignores self-serving reviews). No Amazon link on /shop (keeps the signed-copy sale).
+- On-site: hand-picked quotes from replies on /shop, only with the buyer's permission. No quotes section until real quotes exist. No review stars markup (Google ignores self-serving reviews). Amazon appears on /shop ONLY in the registry line under the buy box (Amazon's "Add to Baby Registry" button is where gift buyers shop); no other Amazon link there.
+
+## Partners (added Dec 15 2026)
+- `/partners`: offer cards + the contact form with topic "book partner" (goes to keegan@ via /api/contact). Names NO prices or commissions on purpose; the reply sets them.
+- Referral links: `https://halfpintmama.com/shop?ref=<partner-slug>` (lowercase letters, digits, dashes). Shows in the admin `{"kind":"report"}` `bySource` as that slug.

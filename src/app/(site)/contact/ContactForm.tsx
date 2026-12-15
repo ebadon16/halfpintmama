@@ -5,11 +5,27 @@ import Link from "next/link";
 import { ThemedIcon } from "@/components/ThemedIcon";
 import { MailCheck, Camera, Hand, Music } from "lucide-react";
 
-export function ContactForm() {
+// The /partners page reuses this form with its own heading and the partner
+// topic preselected, so every enquiry still goes through /api/contact.
+export function ContactForm({
+  defaultSubject = "",
+  heading = "Get in Touch",
+  intro = "Have a question, collaboration idea, or just want to say hi? I'd love to hear from you!",
+  messagePlaceholder = "What's on your mind?",
+  children,
+}: {
+  defaultSubject?: string;
+  heading?: string;
+  intro?: string;
+  messagePlaceholder?: string;
+  // Shown between the header and the form (the /partners page puts its
+  // offer cards here).
+  children?: React.ReactNode;
+} = {}) {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    subject: "",
+    subject: defaultSubject,
     message: "",
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -116,12 +132,14 @@ export function ContactForm() {
       {/* Header */}
       <div className="text-center mb-12">
         <h1 className="font-[family-name:var(--font-crimson)] text-4xl md:text-5xl text-deep-sage font-bold mb-4">
-          Get in Touch
+          {heading}
         </h1>
         <p className="text-charcoal/80 text-lg max-w-2xl mx-auto">
-          Have a question, collaboration idea, or just want to say hi? I&apos;d love to hear from you!
+          {intro}
         </p>
       </div>
+
+      {children}
 
       <div className="grid md:grid-cols-3 gap-8">
         {/* Contact Form */}
@@ -180,6 +198,7 @@ export function ContactForm() {
                   <option value="general">General Question</option>
                   <option value="recipe">Recipe Question</option>
                   <option value="collaboration">Brand Collaboration</option>
+                  <option value="book partner">Book Partner (wholesale or referral)</option>
                   <option value="press">Press Inquiry</option>
                   <option value="technical">Website Issue</option>
                   <option value="other">Other</option>
@@ -198,7 +217,7 @@ export function ContactForm() {
                   value={formData.message}
                   onChange={handleChange}
                   className="w-full px-4 py-3 border-2 border-light-sage rounded-lg focus:outline-none focus:ring-2 focus:ring-sage focus:border-sage transition-colors resize-none"
-                  placeholder="What's on your mind?"
+                  placeholder={messagePlaceholder}
                 />
               </div>
 

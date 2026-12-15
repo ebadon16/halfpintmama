@@ -13,6 +13,7 @@ import { getDisplayPrice, type DisplayPrice } from "@/lib/shop/prices";
 import { getShopStatus } from "@/lib/shop/status";
 import { getStock, type Stock } from "@/lib/shop/stock";
 import { getShipCountries, getShipEstimate } from "@/lib/shop/stripe";
+import { AMAZON_PRODUCT_URL } from "@/lib/shop/amazon";
 
 // Prices are read live from Stripe; re-render at most every five minutes so a
 // reprice shows up without a deploy but the page stays cached.
@@ -201,6 +202,23 @@ export default async function ShopPage() {
                     Get my free guides and book updates
                   </a>
                   .
+                </p>
+              )}
+              {/* Registries are where friends and family buy for a new mama.
+                  Amazon's listing carries an "Add to Baby Registry" button;
+                  Babylist can add any page, this one included. */}
+              {bookSellable && (
+                <p className="text-charcoal/80 text-sm mt-2">
+                  Expecting? Add it to your baby registry: it&apos;s{" "}
+                  <a
+                    href={AMAZON_PRODUCT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-terracotta hover:text-deep-sage font-medium transition-colors"
+                  >
+                    on Amazon
+                  </a>
+                  , and Babylist can add this page.
                 </p>
               )}
               <p className="text-charcoal/80 text-sm mt-2">

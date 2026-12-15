@@ -171,6 +171,9 @@ export function Footer() {
             <Link href="/contact" className="text-charcoal/80 text-sm hover:text-terracotta transition-colors">
               Contact
             </Link>
+            <Link href="/partners" className="text-charcoal/80 text-sm hover:text-terracotta transition-colors">
+              Partners
+            </Link>
             <span className="hidden sm:block text-charcoal/30">|</span>
             <Link href="/privacy" className="text-charcoal/80 text-sm hover:text-terracotta transition-colors">
               Privacy Policy
